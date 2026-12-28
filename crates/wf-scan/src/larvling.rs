@@ -1,9 +1,8 @@
 use crate::lua::record::FieldResult;
 use crate::shape::{GameScreen, GameScreenId, ScreenScript};
 
-/// Names of the types held by the running scripts of Kuva-enhanced enemies. The script keeps running while its
-/// enemy lives, and a downed Kuva Larvling's holds the type of the weapon it displays in a local. Sister of
-/// Parvos Candidates run the same script.
+/// Every Kuva-enhanced enemy runs this script while it lives, and so do Sister of Parvos Candidates. Once downed,
+/// a Larvling's or Candidate's holds the type of the weapon it displays in a local.
 pub static LARVLING_TYPES: GameScreen<Vec<String>> = GameScreen {
     id: GameScreenId::Larvling,
     function: "KuvaEximusSetup",
@@ -26,7 +25,6 @@ mod tests {
     const NAME_OFFSET: u32 = 0x20;
     const SCYTHE_ID: u32 = NAME_OFFSET << 16 | PAGE_INDEX;
 
-    /// A wrapped type, as scripts hold it, whose record carries `name_id`.
     fn held_type(heap: &mut Heap, name_id: u32) -> u64 {
         let mut record = [0u8; 0x30];
         record[0x2c..].copy_from_slice(&name_id.to_le_bytes());

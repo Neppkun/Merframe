@@ -78,7 +78,6 @@ pub struct LarvlingWeapon {
     pub weapon: ItemSummary,
     pub owned: bool,
     pub mastered: bool,
-    /// Bonus damage of each owned copy with a readable roll, highest first.
     pub bonuses: Vec<FoundryProgenitorBonus>,
 }
 
@@ -225,7 +224,6 @@ impl Core {
             .map(|account| account.world_offer_ownership(unique_name, &self.catalog))
     }
 
-    /// The Kuva, Tenet or Coda weapon whose item type ends in `type_name`.
     pub fn adversary_weapon(&self, type_name: &str) -> Option<&str> {
         self.catalog
             .items()
@@ -1178,7 +1176,6 @@ mod tests {
             .collect()
     }
 
-    /// The sample weapon as the overlay shows it, for an inventory with these copies and this affinity.
     fn offered_weapon_with(copies: Vec<serde_json::Value>, xp: u64) -> LarvlingWeapon {
         let mut value: serde_json::Value = serde_json::from_str(fixtures::INVENTORY).unwrap();
         let pistols = fixtures::entries(&mut value, "Pistols");

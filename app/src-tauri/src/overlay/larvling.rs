@@ -7,7 +7,6 @@ use crate::state::{AppState, lock};
 
 pub(super) const SAMPLE_WEAPON: &str = "/Lotus/Weapons/Grineer/KuvaLich/LongGuns/Ogris/KuvaOgris";
 
-/// Returns false while no inventory is loaded, as ownership is unknown then.
 pub fn on_larvling_weapon<R: Runtime>(
     app: &AppHandle<R>,
     state: &Arc<AppState>,

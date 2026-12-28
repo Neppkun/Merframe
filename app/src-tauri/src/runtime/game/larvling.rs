@@ -38,8 +38,7 @@ async fn offered_weapon<R: Runtime>(
         .find_map(|name| core.adversary_weapon(name).map(str::to_owned)))
 }
 
-/// Shows the weapon a downed Kuva Larvling or Sister Candidate displays for as long as it displays it.
-/// Nothing in the log marks when that starts or ends, so the script is watched while the game runs.
+/// Nothing in the log marks when a weapon is displayed or gone, so the script is watched while the game runs.
 pub(crate) async fn larvling_task<R: Runtime>(app: AppHandle<R>, state: Arc<AppState>) {
     let mut tick = ticks(LARVLING_TICK);
     let mut shown: Option<String> = None;

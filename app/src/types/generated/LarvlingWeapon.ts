@@ -2,8 +2,4 @@
 import type { FoundryProgenitorBonus } from "./FoundryProgenitorBonus";
 import type { ItemSummary } from "./ItemSummary";
 
-export type LarvlingWeapon = { weapon: ItemSummary, owned: boolean, mastered: boolean, 
-/**
- * Bonus damage of each owned copy with a readable roll, highest first.
- */
-bonuses: Array<FoundryProgenitorBonus>, };
+export type LarvlingWeapon = { weapon: ItemSummary, owned: boolean, mastered: boolean, bonuses: Array<FoundryProgenitorBonus>, };

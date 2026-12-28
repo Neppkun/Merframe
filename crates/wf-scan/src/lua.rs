@@ -369,7 +369,6 @@ impl LuaFunction {
     }
 }
 
-/// The used part of a coroutine's stack, if it was started with `function`.
 fn coroutine_stack(
     reader: &dyn MemoryReader,
     thread: u64,
@@ -579,7 +578,6 @@ impl LuaState {
         self.registry.tables(reader)
     }
 
-    /// Everything on the stacks of the live coroutines that were started with `function`.
     pub fn coroutine_values(
         &self,
         reader: &dyn MemoryReader,

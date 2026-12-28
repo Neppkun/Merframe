@@ -191,11 +191,10 @@ impl Heap {
         self.globals.push(field);
     }
 
-    /// A coroutine started with `function`; `left` are values it no longer uses.
-    pub(crate) fn coroutine(&mut self, function: u64, held: &[u64], left: &[u64]) -> u64 {
-        let stack = self.take(NODE_KEY * (2 + held.len() + left.len()));
+    pub(crate) fn coroutine(&mut self, function: u64, held: &[u64], stale: &[u64]) -> u64 {
+        let stack = self.take(NODE_KEY * (2 + held.len() + stale.len()));
         self.put_slot(stack + NODE_KEY, function, FUNCTION_TAG);
-        for (index, object) in held.iter().chain(left).enumerate() {
+        for (index, object) in held.iter().chain(stale).enumerate() {
             self.put_slot(stack + NODE_KEY * (2 + index), *object, USERDATA_TAG);
         }
 

@@ -141,7 +141,6 @@ impl<'a> ScreenScript<'a> {
         self.state.upvalues(self.reader, function)
     }
 
-    /// Names of the types on the stacks of the live coroutines that were started with the script's function.
     pub fn coroutine_types(&self) -> FieldResult<Vec<String>> {
         let function = self
             .table
