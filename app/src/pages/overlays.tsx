@@ -497,7 +497,6 @@ export function OverlaysPage() {
         controls={
           <CardControls
             name="larvling"
-            broken={overlays.broken.includes("larvling_weapon")}
             enabled={settings.overlay_larvling}
             disabled={!master}
             onEnabled={(enabled) => saveSettings({ overlay_larvling: enabled })}
@@ -510,7 +509,7 @@ export function OverlaysPage() {
         )}
         description={
           larvling
-            ? "Shown while a downed Kuva Larvling or Sister Candidate displays its weapon."
+            ? "Shown when a downed Kuva Larvling or Sister Candidate displays its weapon."
             : OFF
         }
       >

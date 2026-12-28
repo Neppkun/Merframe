@@ -21,7 +21,6 @@ pub(super) fn overlay(screen: GameScreenId) -> Option<Kind> {
         GameScreenId::RivenStation | GameScreenId::RivenDialog => Some(Kind::Riven),
         GameScreenId::DucatKiosk => Some(Kind::Ducatering),
         GameScreenId::PortauMatch => Some(Kind::Portau),
-        GameScreenId::Larvling => Some(Kind::LarvlingWeapon),
         GameScreenId::Trade | GameScreenId::VendorShop => None,
     }
 }

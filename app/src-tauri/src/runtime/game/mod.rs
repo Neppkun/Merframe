@@ -12,7 +12,6 @@ use crate::state::{AppState, lock};
 
 mod inventory;
 mod kiosk;
-mod larvling;
 mod log;
 mod portau;
 mod process;
@@ -24,7 +23,6 @@ pub use inventory::acquire;
 pub(crate) use inventory::capture;
 pub(super) use inventory::inventory_task;
 pub(super) use kiosk::{ducatering_task, kiosk_task};
-pub(super) use larvling::larvling_task;
 pub(super) use log::log_task;
 pub(super) use portau::portau_task;
 pub(super) use process::process_task;

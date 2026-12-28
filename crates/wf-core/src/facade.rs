@@ -15,7 +15,7 @@ use crate::arbitration_runs::{
     ArbitrationRun, ArbitrationRunRecorder, ArbitrationRunReward, ArbitrationRunSource,
     ArbitrationRunUpdate, MissionEndReward, VITUS_ESSENCE,
 };
-use crate::catalog::{Catalog, REQUIEM_MARKER, is_adversary_weapon};
+use crate::catalog::{Catalog, REQUIEM_MARKER};
 use crate::circuit::{CircuitRotation, circuit_rotation};
 use crate::comparables::{self, ComparedStat, RivenComparables};
 use crate::delta;
@@ -222,16 +222,6 @@ impl Core {
         self.account
             .as_ref()
             .map(|account| account.world_offer_ownership(unique_name, &self.catalog))
-    }
-
-    pub fn adversary_weapon(&self, type_name: &str) -> Option<&str> {
-        self.catalog
-            .items()
-            .filter(|item| {
-                item.unique_name.rsplit('/').next() == Some(type_name) && is_adversary_weapon(item)
-            })
-            .map(|item| item.unique_name.as_str())
-            .next()
     }
 
     pub fn larvling_weapon(&self, item_type: &str) -> Option<LarvlingWeapon> {
@@ -1192,14 +1182,6 @@ mod tests {
     }
 
     #[test]
-    fn adversary_weapon_by_type_name() {
-        let core = mastery_core();
-        assert_eq!(core.adversary_weapon("KuvaBrakk"), Some(SAMPLE_WEAPON));
-        assert_eq!(core.adversary_weapon("Brakk"), None);
-        assert_eq!(core.adversary_weapon("KuvaLichManifestVersionSeven"), None);
-    }
-
-    #[test]
     fn larvling_weapon_needs_an_inventory() {
         assert_eq!(mastery_core().larvling_weapon(SAMPLE_WEAPON), None);
     }
@@ -1268,18 +1250,6 @@ mod tests {
                 (ProgenitorElement::Heat, 36.3)
             ]
         );
-    }
-
-    #[test]
-    fn larvling_weapon_not_owned_by_the_fixture() {
-        let mut core = mastery_core();
-        core.ingest_inventory(fixtures::INVENTORY, at(1_000_000))
-            .unwrap();
-        let ogris = core
-            .larvling_weapon("/Lotus/Weapons/Grineer/KuvaLich/LongGuns/Ogris/KuvaOgris")
-            .unwrap();
-        assert!(!ogris.owned);
-        assert!(!ogris.mastered);
     }
 
     const REROLLED_ITEM: &str = "f29623082864e554d187a3f7";

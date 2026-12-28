@@ -36,7 +36,7 @@ pub use arbitration_runs::{
     ArbitrationRun, ArbitrationRunReward, ArbitrationRunSource, ArbitrationRunStatus,
     MissionEndReward, svg_report, text_report,
 };
-pub use catalog::{Catalog, VaultStatus};
+pub use catalog::{Catalog, VaultStatus, is_adversary_weapon};
 pub use circuit::{CircuitReward, CircuitRotation};
 pub use comparables::{ComparableAttribute, ComparableListing, ComparedStat, RivenComparables};
 pub use delta::ItemDelta;

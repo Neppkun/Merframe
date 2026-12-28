@@ -44,7 +44,6 @@ use session::uses_windows;
 pub use session::{OverlaySupport, probe};
 
 use game_screen::{ScaledBounds, current_screen};
-pub use larvling::{on_larvling_gone, on_larvling_weapon};
 use screens::Screens;
 pub use state::{
     NotificationTrigger, OverlayDisplay, OverlayState, PortauMatchView, PortauTrigger,
@@ -224,7 +223,12 @@ pub(crate) fn game_closed<R: Runtime>(app: &AppHandle<R>, state: &Arc<AppState>)
     lock(&overlays.broken_screens).close_all();
 
     let preview = lock(&overlays.state).preview;
-    for kind in [Kind::RelicReward, Kind::RelicRecommendation, Kind::Riven] {
+    for kind in [
+        Kind::RelicReward,
+        Kind::RelicRecommendation,
+        Kind::Riven,
+        Kind::LarvlingWeapon,
+    ] {
         if preview != Some(kind) {
             hide(app, state, kind);
         }
