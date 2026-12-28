@@ -497,6 +497,7 @@ export function OverlaysPage() {
         controls={
           <CardControls
             name="larvling"
+            broken={overlays.broken.includes("larvling_weapon")}
             enabled={settings.overlay_larvling}
             disabled={!master}
             onEnabled={(enabled) => saveSettings({ overlay_larvling: enabled })}
