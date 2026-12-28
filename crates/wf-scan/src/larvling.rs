@@ -1,8 +1,6 @@
 use crate::lua::record::FieldResult;
 use crate::shape::{GameScreen, GameScreenId, ScreenScript};
 
-/// Every Kuva-enhanced enemy runs this script while it lives, and so do Sister of Parvos Candidates. Once downed,
-/// a Larvling's or Candidate's holds the type of the weapon it displays in a local.
 pub static LARVLING_TYPES: GameScreen<Vec<String>> = GameScreen {
     id: GameScreenId::Larvling,
     function: "KuvaEximusSetup",

@@ -13,7 +13,6 @@ use crate::state::{AppState, lock, read};
 
 const LARVLING_TICK: Duration = Duration::from_millis(500);
 const ATTACH_RETRY: Duration = Duration::from_secs(10);
-/// A script that moves while it is read can miss once; the Larvling is only gone after this many in a row.
 const GONE_TICKS: u32 = 2;
 
 async fn offered_weapon<R: Runtime>(
@@ -38,7 +37,6 @@ async fn offered_weapon<R: Runtime>(
         .find_map(|name| core.adversary_weapon(name).map(str::to_owned)))
 }
 
-/// Nothing in the log marks when a weapon is displayed or gone, so the script is watched while the game runs.
 pub(crate) async fn larvling_task<R: Runtime>(app: AppHandle<R>, state: Arc<AppState>) {
     let mut tick = ticks(LARVLING_TICK);
     let mut shown: Option<String> = None;

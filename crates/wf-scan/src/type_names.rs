@@ -9,8 +9,6 @@ const PAGE_ENTRY: usize = 16;
 const FIRST_ENTRIES: usize = 8;
 const MAX_NAME: usize = 128;
 
-/// The game's table of type names: `(page, used length)` pairs of 64 KiB pages holding NUL-terminated names.
-/// A name id is the offset in the page in its upper half and the page's table index in its lower half.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TypeNames(u64);
 
@@ -40,7 +38,6 @@ impl TypeNames {
             .map(Self))
     }
 
-    /// The name of a type record, without the folder it is in.
     pub fn name(self, reader: &dyn MemoryReader, record: u64) -> Option<String> {
         let mut id = [0u8; 4];
         reader

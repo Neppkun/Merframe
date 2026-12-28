@@ -48,7 +48,6 @@ const THREAD_FIELDS: usize = 0x100;
 const THREAD_STACK_TOP: usize = 0x08;
 const THREAD_STACK: usize = 0x30;
 const THREAD_HEADER: usize = 0x38;
-/// The stack starts with an empty slot, then the function the coroutine was started with.
 const COROUTINE_FUNCTION: usize = NODE_KEY;
 const MAX_STACK: u64 = 1 << 16;
 const GLOBAL_STATE_FIELDS: usize = 0x1000;
