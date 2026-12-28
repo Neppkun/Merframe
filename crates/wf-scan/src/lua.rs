@@ -45,6 +45,12 @@ const UPVALUE_SLOT: usize = 8;
 const CLOSED_SLOT: usize = 0x10;
 
 const THREAD_FIELDS: usize = 0x100;
+const THREAD_STACK_TOP: usize = 0x08;
+const THREAD_STACK: usize = 0x30;
+const THREAD_HEADER: usize = 0x38;
+/// The stack starts with an empty slot, then the function the coroutine was started with.
+const COROUTINE_FUNCTION: usize = NODE_KEY;
+const MAX_STACK: u64 = 1 << 16;
 const GLOBAL_STATE_FIELDS: usize = 0x1000;
 const ATOM_KEY_TAG: u32 = 1;
 
@@ -269,18 +275,21 @@ impl LuaTable {
             .filter_map(|node| read_u64_le(&node, 0).map(LuaFunction))
     }
 
-    pub fn items(self, reader: &dyn MemoryReader) -> Vec<LuaValue> {
+    fn array(self, reader: &dyn MemoryReader) -> Vec<u8> {
         let Some(header) = self.header(reader) else {
             return Vec::new();
         };
 
-        let slots = read_u32_le(&header, TABLE_ARRAY_SIZE)
+        read_u32_le(&header, TABLE_ARRAY_SIZE)
             .filter(|size| *size <= MAX_ARRAY)
             .and_then(|size| usize::try_from(size).ok())
             .zip(read_u64_le(&header, TABLE_ARRAY))
             .and_then(|(size, array)| reader.read_vec(array, size * NODE_KEY).ok())
-            .unwrap_or_default();
-        values(&slots, |slot| value(reader, slot))
+            .unwrap_or_default()
+    }
+
+    pub fn items(self, reader: &dyn MemoryReader) -> Vec<LuaValue> {
+        values(&self.array(reader), |slot| value(reader, slot))
     }
 
     pub fn tables(self, reader: &dyn MemoryReader) -> Vec<LuaTable> {
@@ -358,6 +367,31 @@ impl LuaFunction {
             .find(|slot| matches!(LuaUpvalue::read(reader, *slot), Some(LuaUpvalue::Closed(_))))
             .and_then(|slot| slot_tag(slot))
     }
+}
+
+/// The used part of a coroutine's stack, if it was started with `function`.
+fn coroutine_stack(
+    reader: &dyn MemoryReader,
+    thread: u64,
+    function: LuaFunction,
+) -> Option<Vec<u8>> {
+    let mut header = [0u8; THREAD_HEADER];
+    reader.read_exact(thread, &mut header).ok()?;
+    let stack = read_u64_le(&header, THREAD_STACK)?;
+    let used = read_u64_le(&header, THREAD_STACK_TOP)?.checked_sub(stack)?;
+    if header[0] != THREAD_TAG || used > MAX_STACK {
+        return None;
+    }
+
+    let mut started = [0u8; NODE_KEY];
+    reader
+        .read_exact(stack + COROUTINE_FUNCTION as u64, &mut started)
+        .ok()?;
+    if slot_tag(&started) != Some(FUNCTION_TAG) || read_u64_le(&started, 0) != Some(function.0) {
+        return None;
+    }
+
+    reader.read_vec(stack, usize::try_from(used).ok()?).ok()
 }
 
 #[derive(Debug)]
@@ -543,6 +577,24 @@ impl LuaState {
 
     pub fn scripts(&self, reader: &dyn MemoryReader) -> Vec<LuaTable> {
         self.registry.tables(reader)
+    }
+
+    /// Everything on the stacks of the live coroutines that were started with `function`.
+    pub fn coroutine_values(
+        &self,
+        reader: &dyn MemoryReader,
+        function: LuaFunction,
+    ) -> Vec<LuaValue> {
+        self.registry
+            .array(reader)
+            .as_chunks::<NODE_KEY>()
+            .0
+            .iter()
+            .filter(|slot| slot_tag(*slot) == Some(u32::from(THREAD_TAG)))
+            .filter_map(|slot| read_u64_le(slot, 0))
+            .filter_map(|thread| coroutine_stack(reader, thread, function))
+            .flat_map(|stack| values(&stack, |slot| value(reader, slot)))
+            .collect()
     }
 }
 

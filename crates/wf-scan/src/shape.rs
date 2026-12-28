@@ -1,8 +1,11 @@
-use wf_mem::MemoryReader;
+use std::sync::OnceLock;
+
+use wf_mem::{MemoryReader, read_u64_le};
 
 use crate::Result;
 use crate::lua::record::{FieldResult, LuaRecord};
-use crate::lua::{LuaFunction, LuaState, LuaTable, LuaValue};
+use crate::lua::{LuaFunction, LuaState, LuaTable, LuaValue, read_userdata};
+use crate::type_names::TypeNames;
 
 pub(crate) const ELEMENTS: &str = "mElements";
 pub(crate) const GRID_ELEMENTS: &str = "mUnfilteredElements";
@@ -12,6 +15,7 @@ pub(crate) const NAME: &str = "Name";
 pub(crate) const COUNT: &str = "Count";
 pub(crate) const FINGERPRINT: &str = "Fingerprint";
 pub(crate) const ID: &str = "Id";
+const TYPE_RECORD: usize = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScreenScriptShape {
@@ -33,6 +37,7 @@ pub enum GameScreenId {
     PortauMatch,
     Trade,
     VendorShop,
+    Larvling,
 }
 
 pub struct GameScreen<T> {
@@ -44,12 +49,17 @@ pub struct GameScreen<T> {
 pub struct ScreenReader {
     memory: Box<dyn MemoryReader>,
     state: LuaState,
+    type_names: OnceLock<TypeNames>,
 }
 
 impl ScreenReader {
     pub fn attach(memory: Box<dyn MemoryReader>) -> Result<Self> {
         let state = LuaState::locate(memory.as_ref())?;
-        Ok(Self { memory, state })
+        Ok(Self {
+            memory,
+            state,
+            type_names: OnceLock::new(),
+        })
     }
 
     pub fn holds(&self) -> bool {
@@ -70,6 +80,7 @@ impl ScreenReader {
 
         let mut script = ScreenScript {
             state: &self.state,
+            type_names: &self.type_names,
             function: screen.function,
             reader,
             table,
@@ -92,6 +103,7 @@ impl ScreenReader {
 
 pub(crate) struct ScreenScript<'a> {
     state: &'a LuaState,
+    type_names: &'a OnceLock<TypeNames>,
     function: &'static str,
     pub reader: &'a dyn MemoryReader,
     pub table: LuaTable,
@@ -127,6 +139,40 @@ impl<'a> ScreenScript<'a> {
 
     pub fn upvalues(&self, function: LuaFunction) -> Vec<LuaValue> {
         self.state.upvalues(self.reader, function)
+    }
+
+    /// Names of the types on the stacks of the live coroutines that were started with the script's function.
+    pub fn coroutine_types(&self) -> FieldResult<Vec<String>> {
+        let function = self
+            .table
+            .field(self.reader, self.function)
+            .and_then(LuaValue::function)
+            .ok_or(self.function)?;
+        let records: Vec<u64> = self
+            .state
+            .coroutine_values(self.reader, function)
+            .into_iter()
+            .filter_map(LuaValue::userdata)
+            .filter_map(|object| read_u64_le(&read_userdata(self.reader, object)?, TYPE_RECORD))
+            .collect();
+        if records.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let names = self.type_names().ok_or("type names")?;
+        Ok(records
+            .into_iter()
+            .filter_map(|record| names.name(self.reader, record))
+            .collect())
+    }
+
+    fn type_names(&self) -> Option<TypeNames> {
+        if let Some(names) = self.type_names.get() {
+            return Some(*names);
+        }
+
+        let names = TypeNames::locate(self.reader).ok().flatten()?;
+        Some(*self.type_names.get_or_init(|| names))
     }
 
     pub fn locals(&self) -> Vec<LuaTable> {

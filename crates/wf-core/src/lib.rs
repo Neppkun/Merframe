@@ -55,7 +55,7 @@ pub use events::{
     WorldBountyAlert, WorldBountyBoard, WorldBountyReward, WorldBountyRotation, WorldRewardAlert,
     WorldRewardAlertChoices, WorldRewardAlertGroup, WorldRewardAlertWeapons, tier_name,
 };
-pub use facade::{Core, RelicPlannerTab, StatsTab};
+pub use facade::{Core, LarvlingWeapon, RelicPlannerTab, StatsTab};
 pub use favourites::Favourites;
 pub use foundry::{
     CraftDetails, CraftNode, CraftRecipeTree, CraftSummary, FoundryComponent, FoundryIncarnon,

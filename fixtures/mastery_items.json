@@ -1951,7 +1951,8 @@
   "masterable": true,
   "maxLevelCap": 40,
   "imageName": "KuvaLichBrakkSkin.png",
-  "masteryReq": 13
+  "masteryReq": 13,
+  "tags": ["Grineer", "Kuva Lich"]
  },
  {
   "uniqueName": "/Lotus/Weapons/Grineer/KuvaLich/Secondaries/Nukor/KuvaNukor",

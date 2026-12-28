@@ -17,6 +17,9 @@ pub(crate) struct Heap {
     bytes: Vec<u8>,
     pub(crate) shared: Vec<Field>,
     globals: Vec<Field>,
+    coroutines: Vec<u64>,
+    image_pointers: Vec<u64>,
+    regions: Vec<(u64, Vec<u8>)>,
     next: usize,
 }
 
@@ -188,17 +191,54 @@ impl Heap {
         self.globals.push(field);
     }
 
+    /// A coroutine started with `function`; `left` are values it no longer uses.
+    pub(crate) fn coroutine(&mut self, function: u64, held: &[u64], left: &[u64]) -> u64 {
+        let stack = self.take(NODE_KEY * (2 + held.len() + left.len()));
+        self.put_slot(stack + NODE_KEY, function, FUNCTION_TAG);
+        for (index, object) in held.iter().chain(left).enumerate() {
+            self.put_slot(stack + NODE_KEY * (2 + index), *object, USERDATA_TAG);
+        }
+
+        let thread = self.take(THREAD_HEADER);
+        self.bytes[thread] = THREAD_TAG;
+        let top = stack + NODE_KEY * (2 + held.len());
+        self.put_u64(thread + THREAD_STACK_TOP, address(top));
+        self.put_u64(thread + THREAD_STACK, address(stack));
+        address(thread)
+    }
+
+    pub(crate) fn coroutines(&mut self, threads: Vec<u64>) {
+        self.coroutines = threads;
+    }
+
+    pub(crate) fn image_pointer(&mut self, pointer: u64) {
+        self.image_pointers.push(pointer);
+    }
+
+    pub(crate) fn region(&mut self, start: u64, bytes: Vec<u8>) {
+        self.regions.push((start, bytes));
+    }
+
     pub(crate) fn with_scripts(scripts: impl FnOnce(&mut Self) -> Vec<u64>) -> FakeReader {
         let mut heap = Self {
             bytes: vec![0u8; 0x4000],
             shared: Vec::new(),
             globals: Vec::new(),
+            coroutines: Vec::new(),
+            image_pointers: Vec::new(),
+            regions: Vec::new(),
             next: FREE,
         };
-        let scripts: Vec<(u64, u32)> = scripts(&mut heap)
+        let mut scripts: Vec<(u64, u32)> = scripts(&mut heap)
             .into_iter()
             .map(|script| (script, TABLE_TAG))
             .collect();
+        let threads = std::mem::take(&mut heap.coroutines);
+        scripts.extend(
+            threads
+                .into_iter()
+                .map(|thread| (thread, u32::from(THREAD_TAG))),
+        );
         heap.bytes[THREAD] = THREAD_TAG;
         heap.put_u64(THREAD + 0x10, address(SHARED));
         heap.put_u64(THREAD + 0x18, address(GLOBAL_STATE));
@@ -213,7 +253,11 @@ impl Heap {
         heap.table_at(SHARED, &shared, &[]);
         let mut image = vec![0u8; 0x100];
         image[0x40..0x48].copy_from_slice(&address(THREAD).to_le_bytes());
-        FakeReader::with_image((IMAGE, image), vec![(HEAP, heap.bytes)])
+        for (index, pointer) in heap.image_pointers.iter().enumerate() {
+            image[0x48 + index * 8..][..8].copy_from_slice(&pointer.to_le_bytes());
+        }
+        heap.regions.push((HEAP, heap.bytes));
+        FakeReader::with_image((IMAGE, image), heap.regions)
     }
 }
 
