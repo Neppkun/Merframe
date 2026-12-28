@@ -1139,8 +1139,8 @@ mod tests {
         core
     }
 
-    const KUVA_BRAKK: &str = "/Lotus/Weapons/Grineer/KuvaLich/Secondaries/Brakk/KuvaBrakk";
-    const BRAKK_FULL_XP: u64 = 800_000;
+    const SAMPLE_WEAPON: &str = "/Lotus/Weapons/Grineer/KuvaLich/Secondaries/Brakk/KuvaBrakk";
+    const RANK_40_XP: u64 = 800_000;
 
     fn mastery_core() -> Core {
         Core::new(
@@ -1152,15 +1152,15 @@ mod tests {
         .unwrap()
     }
 
-    fn brakk_copy(oid: &str, roll: Option<(&str, u32)>) -> serde_json::Value {
+    fn owned_copy(oid: &str, roll: Option<(&str, u32)>) -> serde_json::Value {
         let mut copy = serde_json::json!({
-            "ItemType": KUVA_BRAKK,
+            "ItemType": SAMPLE_WEAPON,
             "ItemId": { "$oid": oid },
             "XP": 0,
         });
         if let Some((tag, roll)) = roll {
             let fingerprint = serde_json::json!({
-                "compat": KUVA_BRAKK,
+                "compat": SAMPLE_WEAPON,
                 "buffs": [{ "Tag": tag, "Value": roll }],
             });
             copy["UpgradeType"] =
@@ -1178,94 +1178,94 @@ mod tests {
             .collect()
     }
 
-    /// The fixture inventory with these Kuva Brakk copies and this Kuva Brakk affinity.
-    fn larvling_brakk(copies: Vec<serde_json::Value>, xp: u64) -> LarvlingWeapon {
+    /// The sample weapon as the overlay shows it, for an inventory with these copies and this affinity.
+    fn offered_weapon_with(copies: Vec<serde_json::Value>, xp: u64) -> LarvlingWeapon {
         let mut value: serde_json::Value = serde_json::from_str(fixtures::INVENTORY).unwrap();
         let pistols = fixtures::entries(&mut value, "Pistols");
-        pistols.retain(|pistol| pistol["ItemType"] != KUVA_BRAKK);
+        pistols.retain(|pistol| pistol["ItemType"] != SAMPLE_WEAPON);
         pistols.extend(copies);
         let history = fixtures::entries(&mut value, "XPInfo");
-        history.retain(|entry| entry["ItemType"] != KUVA_BRAKK);
-        history.push(serde_json::json!({ "ItemType": KUVA_BRAKK, "XP": xp }));
+        history.retain(|entry| entry["ItemType"] != SAMPLE_WEAPON);
+        history.push(serde_json::json!({ "ItemType": SAMPLE_WEAPON, "XP": xp }));
 
         let mut core = mastery_core();
         core.ingest_inventory(&value.to_string(), at(1_000_000))
             .unwrap();
-        core.larvling_weapon(KUVA_BRAKK).unwrap()
+        core.larvling_weapon(SAMPLE_WEAPON).unwrap()
     }
 
     #[test]
     fn adversary_weapon_by_type_name() {
         let core = mastery_core();
-        assert_eq!(core.adversary_weapon("KuvaBrakk"), Some(KUVA_BRAKK));
+        assert_eq!(core.adversary_weapon("KuvaBrakk"), Some(SAMPLE_WEAPON));
         assert_eq!(core.adversary_weapon("Brakk"), None);
         assert_eq!(core.adversary_weapon("KuvaLichManifestVersionSeven"), None);
     }
 
     #[test]
     fn larvling_weapon_needs_an_inventory() {
-        assert_eq!(mastery_core().larvling_weapon(KUVA_BRAKK), None);
+        assert_eq!(mastery_core().larvling_weapon(SAMPLE_WEAPON), None);
     }
 
     #[test]
     fn larvling_weapon_owned_and_mastered() {
-        let brakk = larvling_brakk(
-            vec![brakk_copy(
+        let offered = offered_weapon_with(
+            vec![owned_copy(
                 "00000000000000000000beef",
                 Some(("InnateToxinDamage", 347_592_768)),
             )],
-            BRAKK_FULL_XP,
+            RANK_40_XP,
         );
-        assert_eq!(brakk.weapon.name, "Kuva Brakk");
+        assert_eq!(offered.weapon.name, "Kuva Brakk");
         assert_eq!(
-            brakk.weapon.image_name.as_deref(),
+            offered.weapon.image_name.as_deref(),
             Some("KuvaLichBrakkSkin.png")
         );
-        assert!(brakk.owned);
-        assert!(brakk.mastered);
-        assert_eq!(rolls(&brakk), [(ProgenitorElement::Toxin, 36.3)]);
+        assert!(offered.owned);
+        assert!(offered.mastered);
+        assert_eq!(rolls(&offered), [(ProgenitorElement::Toxin, 36.3)]);
     }
 
     #[test]
     fn larvling_weapon_sold_after_mastering() {
-        let brakk = larvling_brakk(Vec::new(), BRAKK_FULL_XP);
-        assert!(!brakk.owned);
-        assert!(brakk.mastered);
-        assert!(brakk.bonuses.is_empty());
+        let offered = offered_weapon_with(Vec::new(), RANK_40_XP);
+        assert!(!offered.owned);
+        assert!(offered.mastered);
+        assert!(offered.bonuses.is_empty());
     }
 
     #[test]
     fn larvling_weapon_short_of_rank_40() {
-        let brakk = larvling_brakk(
-            vec![brakk_copy(
+        let offered = offered_weapon_with(
+            vec![owned_copy(
                 "00000000000000000000beef",
                 Some(("InnateToxinDamage", 347_592_768)),
             )],
             450_000,
         );
-        assert!(brakk.owned);
-        assert!(!brakk.mastered);
+        assert!(offered.owned);
+        assert!(!offered.mastered);
     }
 
     #[test]
     fn larvling_weapon_bonus_per_copy() {
-        let brakk = larvling_brakk(
+        let offered = offered_weapon_with(
             vec![
-                brakk_copy(
+                owned_copy(
                     "00000000000000000000beee",
                     Some(("InnateHeatDamage", 347_592_768)),
                 ),
-                brakk_copy("00000000000000000000beef", None),
-                brakk_copy(
+                owned_copy("00000000000000000000beef", None),
+                owned_copy(
                     "00000000000000000000bef0",
                     Some(("InnateMagDamage", 0x3FFF_FFFF)),
                 ),
             ],
-            BRAKK_FULL_XP,
+            RANK_40_XP,
         );
-        assert!(brakk.owned);
+        assert!(offered.owned);
         assert_eq!(
-            rolls(&brakk),
+            rolls(&offered),
             [
                 (ProgenitorElement::Magnetic, 60.0),
                 (ProgenitorElement::Heat, 36.3)
