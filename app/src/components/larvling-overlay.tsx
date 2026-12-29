@@ -37,7 +37,7 @@ export function LarvlingOverlay({ larvling }: { larvling: LarvlingWeapon }) {
                 className="flex items-center gap-1"
               >
                 <GameIcon name={ELEMENT_ICONS[bonus.element]} size={18} />
-                {bonus.element} {bonus.percent.toFixed(1)}%
+                {bonus.element} {bonus.percent}%
               </span>
             ))}
           </span>
